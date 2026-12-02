@@ -12,12 +12,12 @@
   var medicineTopic = {
     id: "medicines",
     title: "Препараты и их группы",
-    description: "Лекарственные группы, определения, действие препаратов, показания и побочные эффекты из тем курса.",
+    description: "Выберите фармакологическую группу или проверьте себя по всему банку препаратов.",
     modeTitle: "Весь тест",
     modeDescription: "Все вопросы из банка в случайном порядке.",
     icon: "capsule",
     theme: "lilac",
-    questions: [],
+    questions: sections.reduce(function (pool, section) { return pool.concat(medicineBanks[section.id]); }, []),
     previousFullLength: 238,
     previousFullLengths: window.PHARM_PREVIOUS_MEDICINE_LENGTHS || []
   };
@@ -44,24 +44,39 @@
     });
   });
   var sectionsWithModes = [medicineTopic].concat(fullSectionTopics);
-  var sectionCards = [definitionsTopic].concat(sectionsWithModes);
+  var sectionCards = [medicineTopic, definitionsTopic].concat(fullSectionTopics);
+  var medicineGroups = (window.PHARM_MEDICINE_GROUPS || []).map(function (group) {
+    return Object.assign({}, group, {
+      id: "med-group-" + group.key,
+      medicineGroup: group.key,
+      modeTitle: "Вся группа",
+      modeDescription: "Все вопросы этой группы в случайном порядке."
+    });
+  });
   var modesBySection = Object.create(null);
   var topics = [definitionsTopic];
-  sectionsWithModes.forEach(function (full) {
-    var isMedicine = full.id === medicineTopic.id;
-    var quick = {
-      id: full.id + "-quick",
-      parentId: full.id,
-      title: full.title,
-      description: "Новая случайная подборка из вопросов раздела при каждой попытке.",
-      modeTitle: "Случайная подборка",
-      icon: "shuffle",
-      theme: isMedicine ? "sky" : full.theme,
-      questions: full.questions,
-      limit: isMedicine ? medicineQuickLength : sectionQuickLength
-    };
-    modesBySection[full.id] = [quick, full];
-    topics.push(quick, full);
+  sectionsWithModes.concat(medicineGroups).forEach(function (full) {
+    var fromMedicines = full.id === medicineTopic.id || full.medicineGroup;
+    var limit = fromMedicines ? medicineQuickLength : sectionQuickLength;
+    var modes = [];
+    if (full.questions.length > limit) {
+      modes.push({
+        id: full.id + "-quick",
+        parentId: full.id,
+        medicineGroup: full.medicineGroup,
+        title: full.title,
+        description: full.medicineGroup ? "При каждой новой попытке выбираются 40 вопросов только из этой группы." :
+          "Новая случайная подборка из вопросов раздела при каждой попытке.",
+        modeTitle: "Случайная подборка",
+        icon: "shuffle",
+        theme: fromMedicines ? "sky" : full.theme,
+        questions: full.questions,
+        limit: limit
+      });
+    }
+    modes.push(full);
+    modesBySection[full.id] = modes;
+    topics = topics.concat(modes);
   });
   topics.push(mixed);
   var topicById = Object.create(null);
@@ -159,7 +174,11 @@
     repeat: '<path d="M5 10a7 7 0 1 1 1.3 7.5M5 5v5h5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
     moon: '<path d="M20.8 14.5A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.3Z"/>',
-    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    layers: '<path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4"/>',
+    drop: '<path d="M12 3c-2.5 3.9-7.2 8.3-7.2 12.2a7.2 7.2 0 0 0 14.4 0C19.2 11.3 14.5 6.9 12 3Z"/><path d="M8.1 15.6a3.8 3.8 0 0 0 3.5 3.5"/>',
+    vial: '<path d="m14 3 7 7m-6-6-7.6 7.6a5 5 0 0 0 7 7L21 12M5 19l-2 2m9-11 2 2m1-5 2 2"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>'
   };
 
   function icon(name, small) {
@@ -177,7 +196,7 @@
   function applyTheme(theme) {
     var dark = theme === "dark";
     document.documentElement.setAttribute("data-theme", theme);
-    document.querySelector('meta[name="theme-color"]').content = dark ? "#0d1322" : "#f7f8f3";
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#0c121f" : "#f3f5f9";
     themeToggle.setAttribute("aria-pressed", String(dark));
     themeToggle.title = dark ? "Включить светлую тему" : "Включить тёмную тему";
     themeToggle.innerHTML = icon(dark ? "sun" : "moon", true);
@@ -233,8 +252,10 @@
     });
     medicineBanks[section.id].forEach(function (question) {
       questionById[question.id] = { question: question, section: section, medicine: true };
-      medicineTopic.questions.push(question);
     });
+  });
+  medicineGroups.forEach(function (group) {
+    group.questions.forEach(function (question) { questionById[question.id].medicineGroup = group.medicineGroup; });
   });
   definitionsTopic.questions.forEach(function (question) {
     questionById[question.id] = { question: question, section: definitionsTopic };
@@ -281,7 +302,9 @@
 
   function belongsToTopic(entry, topicId) {
     if (topicId === mixed.id) return !entry.section.custom;
-    var sectionId = topicById[topicId].parentId || topicId;
+    var topic = topicById[topicId];
+    if (topic.medicineGroup) return entry.medicineGroup === topic.medicineGroup;
+    var sectionId = topic.parentId || topicId;
     return sectionId === medicineTopic.id ? entry.medicine : entry.section.id === sectionId;
   }
 
@@ -1012,6 +1035,11 @@
     if (route === "/progress") return { page: "progress" };
     if (route === "/sections") return { page: "sections" };
     if (route === "/medicines") return { page: "modes", topicId: medicineTopic.id };
+    var groupMatch = /^\/medicines\/([a-z-]+)$/.exec(route);
+    if (groupMatch) {
+      var groupId = "med-group-" + groupMatch[1];
+      return { page: "modes", topicId: modesBySection[groupId] ? groupId : medicineTopic.id };
+    }
     var match = /^\/(test|section)\/([a-z0-9-]+)$/.exec(route);
     if (match) {
       var topicId = match[2];
@@ -1024,6 +1052,8 @@
   function testLink(topicId) { return "#/test/" + topicId; }
 
   function modesLink(sectionId) {
+    var topic = topicById[sectionId];
+    if (topic && topic.medicineGroup) return "#/medicines/" + topic.medicineGroup;
     return sectionId === medicineTopic.id ? "#/medicines" : "#/section/" + sectionId;
   }
 
@@ -1033,10 +1063,6 @@
 
   function topicIcon(topic) {
     return '<span class="tile-icon" aria-hidden="true">' + icon(topic.icon) + '</span>';
-  }
-
-  function topicArrow() {
-    return '<span class="topic-arrow" aria-hidden="true">' + icon("right", true) + '</span>';
   }
 
   function backLink(sectionId) {
@@ -1050,31 +1076,46 @@
 
   function testToolbar(topic) {
     var profile = findProfile(activeProfileId);
-    return '<div class="test-toolbar">' + backLink(topic.parentId || topic.id) +
+    var back = backLink(topic.parentId || topic.id);
+    if (topic.medicineGroup) {
+      back = '<nav class="study-path" aria-label="Навигация по препаратам"><a href="#/medicines">Группы препаратов</a>' +
+        '<span aria-hidden="true">/</span><a href="' + modesLink(topic.parentId || topic.id) + '">К выбору теста</a></nav>';
+    }
+    return '<div class="test-toolbar">' + back +
       (profiles.length > 1 ? '<a class="profile-tag" href="#/progress" aria-label="Прогресс профиля ' +
         escapeHtml(profile.name) + '">' + icon("user", true) + '<span>' + escapeHtml(profile.name) + '</span></a>' : '') + '</div>';
   }
 
-  function renderHome() {
-    var count = sections.reduce(function (sum, section) { return sum + section.questions.length; },
+  function courseQuestionCount() {
+    return sections.reduce(function (sum, section) { return sum + section.questions.length; },
       medicineTopic.questions.length + definitionsTopic.questions.length);
+  }
+
+  function capsulePicture() {
+    var asset = heroAsset();
+    return '<picture class="hero-picture"><source srcset="' + asset + '.webp" type="image/webp">' +
+      '<img src="' + asset + '.jpg" width="1120" height="747" alt="" fetchpriority="high"></picture>';
+  }
+
+  function renderHome() {
+    var count = courseQuestionCount();
     var mixedAttempt = records[mixed.id].attempt;
     var mixedInProgress = mixedAttempt && !mixedAttempt.complete;
     var mixedLabel = mixedInProgress ? "Продолжить смешанный тест" : mixed.title;
     var mixedTotal = mixedInProgress ? mixedAttempt.steps.length : topicTotal(mixed.id);
-    var asset = heroAsset();
     return '<section class="hero" aria-labelledby="page-title">' +
-      '<picture class="hero-picture"><source srcset="' + asset + '.webp" type="image/webp">' +
-      '<img src="' + asset + '.jpg" width="1120" height="747" alt="" fetchpriority="high"></picture>' +
-      '<div class="hero-copy"><span class="hero-label">' + icon("book", true) + 'Тесты по конспектам</span>' +
+      capsulePicture() + '<div class="hero-copy"><span class="course-facts">' +
+      icon("book", true) + countLabel(sections.length, "тема", "темы", "тем") + ' · ' + questionsLabel(count) + '</span>' +
       '<h1 id="page-title" tabindex="-1">Фармакология <span>в тестах</span></h1>' +
-      '<p>Выберите одну из ' + sections.length + ' тем курса или проверьте себя в смешанном тесте.</p>' +
+      '<p>Повторяйте материал по конспектам, тренируйтесь по группам препаратов или соберите вопросы со всего курса.</p>' +
       '<div class="hero-actions"><a class="button" href="' + testLink(mixed.id) + '">' +
-      icon("shuffle", true) + mixedLabel + '</a><span class="hero-count">' + questionsLabel(mixedTotal) + '</span></div></div></section>' +
+      icon("shuffle", true) + mixedLabel + '<span class="run-size" aria-label="' + questionsLabel(mixedTotal) + '">' + mixedTotal + '</span></a>' +
+      '<a class="hero-link" href="#/medicines">Группы препаратов</a></div></div></section>' +
       '<section class="section-list" id="sections" aria-labelledby="sections-title">' +
       '<div class="section-heading"><h2 id="sections-title" tabindex="-1">Разделы</h2><p>' +
       countLabel(sectionCards.length, "раздел", "раздела", "разделов") + ' · ' + questionsLabel(count) + '</p></div>' +
-      '<div class="topic-grid">' + sectionCards.filter(function (topic) { return !topic.supplemental; }).map(function (topic) { return renderTopicCard(topic); }).join("") + '</div>' +
+      '<div class="feature-grid">' + renderTopicCard(medicineTopic) + renderTopicCard(definitionsTopic) + '</div>' +
+      '<div class="topic-grid">' + fullSectionTopics.filter(function (topic) { return !topic.supplemental; }).map(function (topic) { return renderTopicCard(topic); }).join("") + '</div>' +
       '<div class="section-heading supplement-heading"><div><h2>Дополнительные конспекты</h2><p>Отдельная практика по шести новым материалам</p></div></div>' +
       '<div class="topic-grid supplement-grid">' + sectionCards.filter(function (topic) { return topic.supplemental; }).map(function (topic) { return renderTopicCard(topic); }).join("") + '</div></section>';
   }
@@ -1097,7 +1138,7 @@
     return '<a class="topic-card enter theme-' + topic.theme + (featured ? ' is-featured' : '') + '" href="' + href + '" aria-labelledby="topic-' + topic.id + ' count-' + topic.id + ' action-' + topic.id + '">' +
       '<div class="topic-top">' + topicIcon(topic) + '<span class="topic-count" id="count-' + topic.id + '">' + questionsLabel(topicTotal(topic.id)) + '</span></div>' +
       '<div class="topic-copy"><' + heading + ' class="topic-title" id="topic-' + topic.id + '">' + escapeHtml(title) + '</' + heading + '><p>' + escapeHtml(description) + '</p></div>' +
-      '<div class="topic-bottom"><span id="action-' + topic.id + '">' + action + '</span>' + topicArrow() + '</div></a>';
+      '<div class="topic-bottom"><span id="action-' + topic.id + '">' + action + '</span></div></a>';
   }
 
   function topicHeading(topic, title, description) {
@@ -1114,7 +1155,9 @@
     return '<section class="test-coverage" aria-label="Типы вопросов"><h2>Что встречается в тесте</h2><ul>' +
       categories.map(function (category) {
         return '<li class="coverage-pill category-' + category.id + '">' + escapeHtml(category.label) + '</li>';
-      }).join("") + '</ul><p>Новая случайная подборка включает все показанные типы вопросов.</p></section>';
+      }).join("") + '</ul><p>' + (topic.medicineGroup && modesBySection[topic.id].length === 1
+        ? 'В полном тесте встретятся все показанные типы вопросов.'
+        : 'Новая случайная подборка включает все показанные типы вопросов.') + '</p></section>';
   }
 
   function renderQuestionCategory(question) {
@@ -1123,9 +1166,84 @@
   }
 
   function renderModeMenu(topic) {
-    return '<div class="page-narrow">' + backLink() + topicHeading(topic, topic.title, topic.description) + renderCoverage(topic) +
-      '<div class="mode-grid">' + modesBySection[topic.id].map(function (mode) { return renderTopicCard(mode, true); }).join("") + '</div>' +
+    if (topic.id === medicineTopic.id) return renderMedicineHub();
+    var group = Boolean(topic.medicineGroup);
+    var back = group ? '<a class="back-link" href="#/medicines">' + icon("layers", true) + 'Все группы препаратов</a>' : backLink();
+    var formats = modesBySection[topic.id];
+    var formatHint = group && formats.length === 1 ? '<p>В группе ' + questionsLabel(topic.questions.length) +
+      '. При каждом новом прохождении вопросы и ответы перемешиваются.</p>' : '';
+    return '<div class="page-narrow mode-page">' + back + topicHeading(topic, topic.title, topic.description) +
+      '<div class="format-heading"><h2>' + (formats.length === 1 ? "Тест по группе" : "Выберите формат") + '</h2>' + formatHint + '</div>' +
+      '<div class="mode-grid' + (formats.length === 1 ? ' single-mode' : '') + '">' + formats.map(function (mode) { return renderTopicCard(mode, true); }).join("") + '</div>' +
+      renderCoverage(topic) +
       (topic.id === "efferent" ? renderAutonomicNotes() : '') + '</div>';
+  }
+
+  function groupProgress(group) {
+    var modes = modesBySection[group.id];
+    var started = modes.find(function (mode) {
+      var attempt = records[mode.id].attempt;
+      return attempt && !attempt.complete;
+    });
+    if (started) {
+      var attempt = records[started.id].attempt;
+      return "В процессе · " + answeredCount(attempt) + " из " + attempt.steps.length;
+    }
+    var completed = modes.filter(function (mode) { return records[mode.id].stats.count; });
+    if (!completed.length) return "";
+    var best = Math.max.apply(null, completed.map(function (mode) {
+      var stats = records[mode.id].stats;
+      return percent(stats.best, stats.bestTotal);
+    }));
+    return "Лучший результат · " + best + "%";
+  }
+
+  function renderGroupCard(group) {
+    var status = groupProgress(group);
+    return '<a class="medicine-card theme-' + group.theme + '" href="' + modesLink(group.id) + '" data-medicine-group="' + group.id + '">' +
+      '<div class="group-card-top">' + topicIcon(group) + '<span>' + questionsLabel(group.questions.length) + '</span></div>' +
+      '<h3>' + escapeHtml(group.title) + '</h3><p>' + escapeHtml(group.description) + '</p>' +
+      (status ? '<small class="group-status">' + escapeHtml(status) + '</small>' : '') + '</a>';
+  }
+
+  function renderBankFormat(mode) {
+    var attempt = records[mode.id].attempt;
+    var label = mode.limit ? mode.limit + " случайных вопросов" : "Весь банк";
+    var detail = mode.limit ? "Новая подборка из всех групп" : questionsLabel(mode.questions.length) + ' в случайном порядке';
+    if (attempt) detail = attempt.complete ? "Посмотреть результат" : "Продолжить · отвечено " + answeredCount(attempt) + " из " + attempt.steps.length;
+    return '<a class="bank-format theme-' + mode.theme + '" href="' + testLink(mode.id) + '">' + topicIcon(mode) +
+      '<span><strong>' + label + '</strong><small>' + detail + '</small></span></a>';
+  }
+
+  function renderMedicineHub() {
+    return '<div class="medicine-page">' + backLink() +
+      '<section class="medicine-intro" aria-labelledby="page-title"><div class="medicine-intro-copy"><span class="course-facts">' +
+      icon("capsule", true) + countLabel(medicineGroups.length, "группа", "группы", "групп") + ' · ' + questionsLabel(medicineTopic.questions.length) + '</span>' +
+      '<h1 id="page-title" tabindex="-1">Препараты <em>и их группы</em></h1><p>Выберите одну группу для повторения или пройдите тест по всем препаратам курса.</p></div>' +
+      '<div class="bank-formats"><h2>По всем препаратам</h2>' + modesBySection[medicineTopic.id].map(renderBankFormat).join("") + '</div></section>' +
+      '<section class="group-library" aria-labelledby="group-heading"><div class="group-tools"><h2 id="group-heading">Тесты по группам</h2>' +
+      '<label class="group-search" for="group-search">' + icon("search", true) + '<span class="visually-hidden">Поиск по названию группы или классу препаратов</span>' +
+      '<input type="search" id="group-search" placeholder="Найти группу или класс" autocomplete="off" aria-controls="group-grid"></label></div>' +
+      '<p class="visually-hidden" id="group-search-status" role="status"></p><div class="group-grid" id="group-grid">' + medicineGroups.map(renderGroupCard).join("") + '</div>' +
+      '<div class="group-empty" id="group-empty" hidden><p>Такая группа не найдена.</p><button type="button" class="text-button" data-action="clear-group-search">Показать все группы</button></div></section>' +
+      renderCoverage(medicineTopic) + '</div>';
+  }
+
+  function searchWords(value) {
+    return value.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/[^а-яa-z0-9]+/g, " ").trim();
+  }
+
+  function filterMedicineGroups(value) {
+    var terms = searchWords(value).split(" ");
+    var visible = 0;
+    app.querySelectorAll("[data-medicine-group]").forEach(function (card) {
+      var group = topicById[card.dataset.medicineGroup];
+      var text = searchWords(group.title + " " + group.description + " " + group.searchTerms);
+      card.hidden = !terms.every(function (term) { return text.indexOf(term) !== -1; });
+      if (!card.hidden) visible += 1;
+    });
+    document.getElementById("group-empty").hidden = Boolean(visible);
+    document.getElementById("group-search-status").textContent = "В списке " + countLabel(visible, "группа", "группы", "групп") + ".";
   }
 
   function renderAutonomicNotes() {
@@ -1305,7 +1423,7 @@
       note = record.stats.count ? note + " · " + inProgress : inProgress;
     }
     return '<a class="progress-topic theme-' + topic.theme + '" href="' + testLink(topic.id) + '">' + topicIcon(topic) +
-      '<div class="progress-topic-copy"><strong>' + escapeHtml(topicLabel(topic)) + '</strong><span>' + note + '</span></div>' + topicArrow() + '</a>';
+      '<div class="progress-topic-copy"><strong>' + escapeHtml(topicLabel(topic)) + '</strong><span>' + note + '</span></div></a>';
   }
 
   function profileLabel(profile) {
@@ -1355,9 +1473,10 @@
       '<form id="profile-form"><label for="profile-name">Название профиля</label>' +
       '<input id="profile-name" maxlength="32" placeholder="Как вас называть?" autocomplete="nickname" required>' +
       '<p class="field-help">Придумайте имя, по которому узнаете свой профиль.</p><button class="button" type="submit">Создать профиль ' + icon("right", true) + '</button></form>';
-    return '<section class="welcome enter" aria-labelledby="page-title"><div class="welcome-visual"><img src="./assets/icon.svg" width="70" height="70" alt="">' +
-      '<h1 id="page-title" tabindex="-1">Ваше место<br>для практики</h1><p>Проходите курс, создавайте свои тесты и возвращайтесь к результатам в своём темпе.</p>' +
-      '<div class="welcome-detail">' + icon("user", true) + '<span>Свой профиль, прогресс и коллекция тестов</span></div></div>' +
+    return '<section class="welcome" aria-labelledby="page-title"><div class="welcome-visual">' + capsulePicture() +
+      '<div class="welcome-copy"><span class="course-facts">' + icon("book", true) + countLabel(sections.length, "тема", "темы", "тем") + ' · ' + questionsLabel(courseQuestionCount()) + '</span>' +
+      '<h1 id="page-title" tabindex="-1">Фармакология <em>в тестах</em></h1>' +
+      '<p>Тренируйтесь по группам препаратов, собирайте свои тесты и сохраняйте прогресс.</p></div></div>' +
       '<div class="welcome-form"><div class="segmented" role="group" aria-label="Вход в профиль">' +
       '<button type="button" data-action="welcome-create" aria-pressed="' + !restoring + '">Новый профиль</button>' +
       '<button type="button" data-action="welcome-restore" aria-pressed="' + restoring + '">У меня есть код</button></div>' +
@@ -1440,7 +1559,11 @@
   }
 
   function renderProgress() {
+    var completedGroups = medicineGroups.filter(function (group) {
+      return modesBySection[group.id].some(function (mode) { return records[mode.id].stats.count > 0; });
+    }).length;
     var completedSections = sectionCards.filter(function (topic) {
+      if (topic.id === medicineTopic.id && completedGroups > 0 && completedGroups === medicineGroups.length) return true;
       return (modesBySection[topic.id] || [topic]).some(function (mode) { return records[mode.id].stats.count > 0; });
     }).length;
     var attempts = topics.reduce(function (sum, topic) { return sum + records[topic.id].stats.count; }, 0);
@@ -1448,7 +1571,9 @@
       '<h1 class="page-title" id="page-title" tabindex="-1">Мой прогресс</h1>' + renderProfiles() +
       '<div class="metrics"><div class="metric"><strong>' + completedSections + ' из ' + sectionCards.length + '</strong><span>Разделов пройдено</span></div>' +
       '<div class="metric"><strong>' + attempts + '</strong><span>Завершённых тестов</span></div></div>' +
-      '<div class="progress-list">' + topics.map(renderProgressTopic).join("") + '</div></div>';
+      '<details class="group-progress"><summary>' + icon("layers", true) + '<span>Группы препаратов</span><small>Пройдено ' + completedGroups + ' из ' + medicineGroups.length + '</small>' + icon("down", true) + '</summary>' +
+      '<div class="progress-list">' + medicineGroups.map(function (group) { return modesBySection[group.id].map(renderProgressTopic).join(""); }).join("") + '</div></details>' +
+      '<div class="progress-list">' + topics.filter(function (topic) { return !topic.medicineGroup; }).map(renderProgressTopic).join("") + '</div></div>';
   }
 
   function setFocus(id, keepScroll) {
@@ -1465,6 +1590,7 @@
   function renderPage(focusId, toTop) {
     if (window.PharmEffects) window.PharmEffects.cancel();
     var route = routeFromHash();
+    document.documentElement.setAttribute("data-screen", !activeProfileId || codeNotice === activeProfileId ? "welcome" : route.page);
     if (!activeProfileId) {
       app.innerHTML = renderWelcome();
       document.title = "Ваш профиль - ФармТест";
@@ -1504,7 +1630,7 @@
     document.querySelectorAll("[data-nav]").forEach(function (link) {
       var active = link.dataset.nav === route.page ||
         (link.dataset.nav === "custom" && (route.page === "editor" || route.page === "test" && topicById[route.topicId].custom)) ||
-        (link.dataset.nav === "sections" && (route.page === "home" || route.page === "modes"));
+        (link.dataset.nav === "sections" && (route.page === "home" || route.page === "modes" || route.page === "test" && !topicById[route.topicId].custom));
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
@@ -1532,6 +1658,7 @@
   });
 
   app.addEventListener("input", function (event) {
+    if (event.target.id === "group-search") { filterMedicineGroups(event.target.value); return; }
     if (event.target.id === "profile-name") event.target.setCustomValidity("");
     if (event.target.id === "profile-import-code") document.getElementById("profile-import-status").textContent = "";
     if (routeFromHash().page === "editor") collectDraft();
@@ -1580,6 +1707,13 @@
     var button = event.target.closest("[data-action]");
     if (!button) return;
     var action = button.dataset.action;
+    if (action === "clear-group-search") {
+      var search = document.getElementById("group-search");
+      search.value = "";
+      filterMedicineGroups("");
+      search.focus();
+      return;
+    }
     if (action === "welcome-create" || action === "welcome-restore") {
       welcomeMode = action === "welcome-create" ? "create" : "restore";
       renderPage("page-title", false);

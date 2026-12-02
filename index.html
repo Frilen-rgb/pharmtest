@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Тренажёр по 17 темам фармакологии. Определения, препараты, фармакологические эффекты, показания и побочные эффекты с разбором ответов.">
-  <meta name="theme-color" content="#0d1322">
+  <meta name="theme-color" content="#0c121f">
   <title>ФармТест - фармакология в тестах</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <meta name="profile-code-endpoint" content="https://pharm-test.ygtuilya.chatgpt.site/api/profile-code">
@@ -12,7 +12,7 @@
     try {
       if (localStorage.getItem("pharmtest:theme") === "light") {
         document.documentElement.setAttribute("data-theme", "light");
-        document.querySelector('meta[name="theme-color"]').content = "#f7f8f3";
+        document.querySelector('meta[name="theme-color"]').content = "#f3f5f9";
       }
     } catch (error) {}
 
@@ -30,9 +30,10 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261117">
+  <link rel="stylesheet" href="./styles.css?v=20261202">
   <link rel="stylesheet" href="./creator.css?v=20261117-2">
   <link rel="stylesheet" href="./effects.css?v=20261117-3">
+  <link rel="stylesheet" href="./course.css?v=20261202">
   <script src="./profile-model.js?v=20261117" defer></script>
   <script src="./questions.js?v=20261117-3" defer></script>
   <script src="./drugs.js?v=20261117-3" defer></script>
@@ -40,8 +41,9 @@
   <script src="./supplement-a.js?v=20261117-3" defer></script>
   <script src="./supplement-b.js?v=20261117" defer></script>
   <script src="./coverage.js?v=20261117-3" defer></script>
+  <script src="./medicine-groups.js?v=20261202" defer></script>
   <script src="./effects.js?v=20261117-3" defer></script>
-  <script src="./app.js?v=20261117-3" defer></script>
+  <script src="./app.js?v=20261202" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">К основному содержанию</a>
@@ -52,15 +54,21 @@
         <span>Фарм<span class="brand-accent">Тест</span></span>
       </a>
       <nav class="nav" aria-label="Основное меню">
-        <a class="nav-link" href="#/sections" data-nav="sections">Разделы</a>
-        <a class="nav-link" href="#/my-tests" data-nav="custom">Мои тесты</a>
+        <a class="nav-link" href="#/sections" data-nav="sections">
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.7"/></svg>
+          <span>Разделы</span></a>
+        <a class="nav-link" href="#/my-tests" data-nav="custom">
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5c3.5-.9 6.3-.3 8 1.3 1.7-1.6 4.5-2.2 8-1.3v12c-3.5-.9-6.3-.3-8 1.3-1.7-1.6-4.5-2.2-8-1.3zM12 8v12"/></svg>
+          <span>Мои тесты</span></a>
         <a class="nav-link" href="#/progress" data-nav="progress">
           <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M7 15v-4m5 4V8m5 7V5"/></svg>
           <span>Прогресс</span>
         </a>
+      </nav>
+      <div class="nav-tools" role="group" aria-label="Настройки сайта">
         <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Звук включён" aria-pressed="true" title="Выключить звук" hidden></button>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="true" hidden></button>
-      </nav>
+      </div>
     </div>
   </header>
   <main class="shell main" id="main-content" tabindex="-1">
