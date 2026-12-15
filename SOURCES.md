@@ -118,3 +118,14 @@
 - Пиридостигмин: миастения, мускариновая и никотиновая группы побочных эффектов: [MESTINON, DailyMed](https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=a851795e-b7a8-40c3-9922-5e79d3eb4d92&type=display).
 - Тиотропий, поддерживающая терапия ХОБЛ: [SPIRIVA RESPIMAT, DailyMed](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7b656b14-fcaa-2741-f6f0-e0be48971c02).
 - Рокуроний и Нм-блокада скелетных мышц: [ROCURONIUM, DailyMed](https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04c9812d-5aa3-4949-ad02-c618028f1bb0); сердце не относится к целевой скелетной мускулатуре.
+
+## Антисептики и дезинфицирующие средства
+
+Основной материал - семь страниц конспекта `Tema_AD_Dezinfitsiruyuschie_sredstva.pdf`. Страницы 1 и 2 посвящены терминам и девяти группам средств. На страницах 3-7 приведены примеры препаратов и их свойства. В разделе сохранена учебная группировка. Вопросы о конкретных формах и спорные места сверены 15 декабря 2026 года. Рецептуры, концентрации и схемы обработки в задания не включены.
+
+- Термины, механизмы действия и ограничения спиртов при стерилизации. [Глоссарий CDC](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/glossary.html) и [обзор химических дезинфектантов CDC](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/chemical-disinfectants.html).
+- Действующие вещества линимента по Вишневскому. [Инструкция производителя](https://ozonpharm.ru/wp-content/uploads/2024/06/unnamed-file-262.pdf). В вопросе о составе использованы берёзовый дёготь и ксероформ.
+- Действие хлоргексидина на мембрану и местные нежелательные реакции. [Исследование](https://pubmed.ncbi.nlm.nih.gov/8039666/), [показания NHS](https://www.nhs.uk/medicines/chlorhexidine/about-chlorhexidine/) и [побочные эффекты NHS](https://www.nhs.uk/medicines/chlorhexidine/side-effects-of-chlorhexidine/).
+- Показания и возможные нежелательные реакции. [Мирамистин](https://miramistin.ru/miramistin-instrukciya-po-primeneniyu/), [Фурацилин, нитрофурал](https://avexima.ru/upload/clouds/1/iblock/c70/c70ac0d1eb14e8d04936fdc5bc923b24/bb46d396906b7c7ecbfc97e31eed7ba0.pdf), [Сиалор, серебра протеинат](https://sialor.ru/upload/iblock/76d/3y0i6d23zofgp00r5uohpa7hf0vtsy2s/Sialor_kapli_155kh147_1_.pdf).
+- Назначение дезинфицирующих средств. [Meliseptol rapid, B. Braun](https://catalogs.bbraun.com/en-01/p/PRID00000184/meliseptol-rapid-surface-disinfection) и [Lysoformin 3000, Lysoform](https://www.lysoform.de/en/produkte/lysoformin-3000).
+- Прижигающие свойства отдельных форм [нитрата серебра, DailyMed](https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=a3ce4ed7-983f-55ef-e053-2a95a90a5efa) и [риск химического ожога при воздействии перманганата калия, Oxford Health NHS](https://www.oxfordhealth.nhs.uk/wp-content/uploads/2022/01/Potassium-Permanganate-Guidance-and-Risk-Assessment-.pdf).

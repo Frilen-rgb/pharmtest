@@ -1099,6 +1099,7 @@
 
   function renderHome() {
     var count = courseQuestionCount();
+    var supplements = fullSectionTopics.filter(function (topic) { return topic.supplemental; });
     var mixedAttempt = records[mixed.id].attempt;
     var mixedInProgress = mixedAttempt && !mixedAttempt.complete;
     var mixedLabel = mixedInProgress ? "Продолжить смешанный тест" : mixed.title;
@@ -1116,8 +1117,9 @@
       countLabel(sectionCards.length, "раздел", "раздела", "разделов") + ' · ' + questionsLabel(count) + '</p></div>' +
       '<div class="feature-grid">' + renderTopicCard(medicineTopic) + renderTopicCard(definitionsTopic) + '</div>' +
       '<div class="topic-grid">' + fullSectionTopics.filter(function (topic) { return !topic.supplemental; }).map(function (topic) { return renderTopicCard(topic); }).join("") + '</div>' +
-      '<div class="section-heading supplement-heading"><div><h2>Дополнительные конспекты</h2><p>Отдельная практика по шести новым материалам</p></div></div>' +
-      '<div class="topic-grid supplement-grid">' + sectionCards.filter(function (topic) { return topic.supplemental; }).map(function (topic) { return renderTopicCard(topic); }).join("") + '</div></section>';
+      '<div class="section-heading supplement-heading"><h2>Дополнительные конспекты</h2><p>' +
+      countLabel(supplements.length, "тема", "темы", "тем") + '</p></div>' +
+      '<div class="topic-grid supplement-grid">' + supplements.map(function (topic) { return renderTopicCard(topic); }).join("") + '</div></section>';
   }
 
   function renderTopicCard(topic, modeCard) {
@@ -1135,7 +1137,9 @@
     var title = modeCard ? topic.modeTitle : topic.title;
     var description = modeCard && topic.modeDescription ? topic.modeDescription : topic.description;
     var heading = modeCard ? "h2" : "h3";
-    return '<a class="topic-card enter theme-' + topic.theme + (featured ? ' is-featured' : '') + '" href="' + href + '" aria-labelledby="topic-' + topic.id + ' count-' + topic.id + ' action-' + topic.id + '">' +
+    var withNotes = !modeCard && topic.studyNotes;
+    if (withNotes) action = "Конспект и тесты";
+    return '<a class="topic-card enter theme-' + topic.theme + (featured ? ' is-featured' : '') + (withNotes ? ' has-notes' : '') + '" href="' + href + '" aria-labelledby="topic-' + topic.id + ' count-' + topic.id + ' action-' + topic.id + '">' +
       '<div class="topic-top">' + topicIcon(topic) + '<span class="topic-count" id="count-' + topic.id + '">' + questionsLabel(topicTotal(topic.id)) + '</span></div>' +
       '<div class="topic-copy"><' + heading + ' class="topic-title" id="topic-' + topic.id + '">' + escapeHtml(title) + '</' + heading + '><p>' + escapeHtml(description) + '</p></div>' +
       '<div class="topic-bottom"><span id="action-' + topic.id + '">' + action + '</span></div></a>';
@@ -1165,6 +1169,20 @@
     return category ? '<span class="question-category category-' + category.id + '">' + escapeHtml(category.label) + '</span>' : "";
   }
 
+  function renderStudyNotes(topic) {
+    if (!topic.studyNotes) return "";
+    return '<details class="study-notes review-item theme-' + topic.theme + '"><summary>' + icon("book", true) +
+      '<span>Краткий конспект</span></summary><ol class="study-blocks">' +
+      topic.studyNotes.map(function (block) {
+        var terms = block.groups ? '<dl>' + block.groups.map(function (pair) {
+          return '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>';
+        }).join("") + '</dl>' : "";
+        return '<li><h2>' + escapeHtml(block.title) + '</h2>' +
+          block.paragraphs.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join("") +
+          terms + '</li>';
+      }).join("") + '</ol></details>';
+  }
+
   function renderModeMenu(topic) {
     if (topic.id === medicineTopic.id) return renderMedicineHub();
     var group = Boolean(topic.medicineGroup);
@@ -1172,7 +1190,7 @@
     var formats = modesBySection[topic.id];
     var formatHint = group && formats.length === 1 ? '<p>В группе ' + questionsLabel(topic.questions.length) +
       '. При каждом новом прохождении вопросы и ответы перемешиваются.</p>' : '';
-    return '<div class="page-narrow mode-page">' + back + topicHeading(topic, topic.title, topic.description) +
+    return '<div class="page-narrow mode-page">' + back + topicHeading(topic, topic.title, topic.description) + renderStudyNotes(topic) +
       '<div class="format-heading"><h2>' + (formats.length === 1 ? "Тест по группе" : "Выберите формат") + '</h2>' + formatHint + '</div>' +
       '<div class="mode-grid' + (formats.length === 1 ? ' single-mode' : '') + '">' + formats.map(function (mode) { return renderTopicCard(mode, true); }).join("") + '</div>' +
       renderCoverage(topic) +
