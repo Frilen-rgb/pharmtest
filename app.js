@@ -43,6 +43,35 @@
       questions: section.questions.concat(medicineBanks[section.id])
     });
   });
+  var activeSubject = "pharmacology";
+  var draftField = "draft";
+  var documentation = window.DOCUMENTATION_BANK;
+  var docLaw = {
+    id: "doc-law", subject: "documentation", title: "Медицинское право", icon: "scales", theme: "lilac",
+    description: "Права пациента, статус медработника, трудовой договор и дисциплина труда.",
+    modeTitle: "Весь тест", modeDescription: "Все четыре темы из файла в случайном порядке.",
+    questions: documentation.law
+  };
+  var docForms = {
+    id: "doc-forms", subject: "documentation", title: "Медицинская документация", icon: "file", theme: "sky",
+    description: "Заполнение и хранение карт, учётные формы, отчётность и электронные документы.",
+    modeTitle: "Весь тест", modeDescription: "Все вопросы по ведению медицинской документации.",
+    questions: documentation.forms
+  };
+  var docSections = [docLaw, docForms];
+  var docUnits = documentation.groups.map(function (labels, index) {
+    return {
+      id: "doc-law-unit-" + (index + 1), subject: "documentation", block: index + 1,
+      parentId: docLaw.id, title: labels[1], longTitle: labels[0], theme: "lilac",
+      description: "Медицинское право · Тест " + (index + 1) + " из файла", icon: ["shield", "user", "file", "scales"][index],
+      questions: docLaw.questions.filter(function (q) { return q.block === index + 1; })
+    };
+  });
+  var docMixed = {
+    id: "doc-mixed", subject: "documentation", title: "Смешанный тест", icon: "shuffle", theme: "lilac",
+    description: "По 30 вопросов из каждого раздела документирования. Разбор откроется после завершения."
+  };
+
   var sectionsWithModes = [medicineTopic].concat(fullSectionTopics);
   var sectionCards = [medicineTopic, definitionsTopic].concat(fullSectionTopics);
   var medicineGroups = (window.PHARM_MEDICINE_GROUPS || []).map(function (group) {
@@ -55,13 +84,14 @@
   });
   var modesBySection = Object.create(null);
   var topics = [definitionsTopic];
-  sectionsWithModes.concat(medicineGroups).forEach(function (full) {
+  sectionsWithModes.concat(medicineGroups, docSections).forEach(function (full) {
     var fromMedicines = full.id === medicineTopic.id || full.medicineGroup;
     var limit = fromMedicines ? medicineQuickLength : sectionQuickLength;
     var modes = [];
     if (full.questions.length > limit) {
       modes.push({
         id: full.id + "-quick",
+        subject: full.subject,
         parentId: full.id,
         medicineGroup: full.medicineGroup,
         title: full.title,
@@ -79,6 +109,7 @@
     topics = topics.concat(modes);
   });
   topics.push(mixed);
+  topics = topics.concat(docUnits, docMixed);
   var topicById = Object.create(null);
   var questionById = Object.create(null);
   var profileRecords = Object.create(null);
@@ -148,6 +179,7 @@
   };
 
   var paths = {
+    scales: '<path d="M12 3v18m-5 0h10M3 7l9-2 9 2M5 7l-3.5 8h7L5 7Zm14 0-3.5 8h7L19 7ZM2 15a4 4 0 0 0 6 0m8 0a4 4 0 0 0 6 0"/>',
     capsule: '<path d="M8.3 4.8a5.6 5.6 0 0 1 7.9 7.9l-3.5 3.5a5.6 5.6 0 0 1-7.9-7.9l3.5-3.5ZM6.6 6.6l7.9 7.9" transform="translate(1.5 1.5)"/>',
     flask: '<path d="M9 3h6m-5 0v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M8 15h8m-6 3h.01m3-2h.01"/>',
     file: '<path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Zm0 0v6h6M8.5 13h7m-7 4h7"/>',
@@ -266,6 +298,11 @@
     };
   });
 
+  docSections.forEach(function (section) {
+    section.questions.forEach(function (question) {
+      questionById[question.id] = { question: question, section: section };
+    });
+  });
   topics.forEach(function (topic) {
     topicById[topic.id] = topic;
   });
@@ -276,8 +313,47 @@
   rememberTabProfile(activeProfileId);
   profiles.forEach(function (profile) { profileIdentity(profile.id); });
 
+  function subjectOf(topic) {
+    return topic && topic.subject === "documentation" ? "documentation" : "pharmacology";
+  }
+
+  function inSubject(topic) {
+    return subjectOf(topic) === activeSubject;
+  }
+
+  function isMixed(topicId) {
+    return topicId === mixed.id || topicId === docMixed.id;
+  }
+
+  function selectedContains(selected, value) {
+    return Array.isArray(selected) ? selected.indexOf(value) !== -1 : selected === value;
+  }
+
+  function multiple(question) {
+    return Boolean(question.answers && question.answers.length > 1);
+  }
+
+  function validSelection(question, selection) {
+    var max = question.options.length - 1;
+    if (!multiple(question)) return isScore(selection, max);
+    return Array.isArray(selection) && selection.length > 0 && selection.length <= max + 1 &&
+      selection.every(function (value, i) { return isScore(value, max) && selection.indexOf(value) === i; });
+  }
+
+  function rightAnswer(question, answer) {
+    if (answer === null) return false;
+    var keys = question.answers || [0];
+    if (keys.length === 1) return answer === keys[0];
+    return Array.isArray(answer) && answer.length === keys.length &&
+      keys.every(function (value) { return selectedContains(answer, value); });
+  }
+
+  function stepRight(step) {
+    return rightAnswer(questionById[step.id].question, step.answer);
+  }
+
   function topicTotal(topicId) {
-    if (topicId === mixed.id) return mixedLength;
+    if (isMixed(topicId)) return mixedLength;
     var topic = topicById[topicId];
     return topic.limit ? Math.min(topic.limit, topic.questions.length) : topic.questions.length;
   }
@@ -301,8 +377,10 @@
   }
 
   function belongsToTopic(entry, topicId) {
-    if (topicId === mixed.id) return !entry.section.custom;
     var topic = topicById[topicId];
+    if (!topic || subjectOf(topic) !== subjectOf(entry.section)) return false;
+    if (isMixed(topicId)) return !entry.section.custom;
+    if (topic.block && topic.block !== entry.question.block) return false;
     if (topic.medicineGroup) return entry.medicineGroup === topic.medicineGroup;
     var sectionId = topic.parentId || topicId;
     return sectionId === medicineTopic.id ? entry.medicine : entry.section.id === sectionId;
@@ -328,11 +406,11 @@
           !step.order.every(function (position, positionIndex) {
             return isScore(position, limit) && step.order.indexOf(position) === positionIndex;
           })) return false;
-      var answered = isScore(step.answer, limit);
+      var answered = validSelection(entry.question, step.answer);
       if (index < attempt.cursor) return answered;
       if (index > attempt.cursor) return step.answer === null;
       if (!answered && step.answer !== null) return false;
-      return attempt.selected === null || (!answered && isScore(attempt.selected, limit));
+      return attempt.selected === null || (!answered && validSelection(entry.question, attempt.selected));
     });
   }
 
@@ -589,7 +667,6 @@
         name = base.slice(0, 32 - suffix.length) + suffix;
       }
       var importedId = makeId("");
-      profileContents[importedId] = { tests: profile.tests, draft: profile.draft };
       addRestoredProfile(importedId, name, profile);
     } catch (error) {
       status.textContent = "Не удалось открыть профиль. Попробуйте ещё раз.";
@@ -625,7 +702,13 @@
     topics = builtinTopics.slice();
     customContent = readContent(profileId);
     customContent.tests.forEach(function (test) {
-      var topic = Object.assign({}, test, { custom: true, icon: "edit", theme: "sky" });
+      var topic = {
+        id: test.id, title: test.title, description: test.description, revision: test.revision,
+        subject: subjectOf(test), custom: true, icon: "edit", theme: "sky",
+        questions: test.questions.map(function (item) {
+          return { id: item.id, text: item.text, options: item.options, explanation: item.explanation };
+        })
+      };
       topicById[topic.id] = topic;
       topics.push(topic);
       topic.questions.forEach(function (question) {
@@ -647,7 +730,7 @@
 
   function addRestoredProfile(id, name, snapshot) {
     profiles.push({ id: id, name: name });
-    customContent = { tests: snapshot.tests, draft: snapshot.draft };
+    customContent = { tests: snapshot.tests, draft: snapshot.draft, docsDraft: snapshot.docsDraft || null };
     profileContents[id] = customContent;
     if (storageAvailable) {
       try {
@@ -692,7 +775,7 @@
       }
       if (record && (record.attempt || record.stats && record.stats.count)) saved[id] = record;
     });
-    return { version: 2, name: profile.name, records: saved, tests: content.tests, draft: content.draft };
+    return { version: 2, name: profile.name, records: saved, tests: content.tests, draft: content.draft, docsDraft: content.docsDraft || null };
   }
 
   function scheduleBackup(profileId, immediate) {
@@ -769,23 +852,23 @@
   }
 
   function openEditor(testId) {
-    var test = customContent.tests.find(function (item) { return item.id === testId; });
+    var test = customContent.tests.find(function (item) { return inSubject(item) && item.id === testId; });
     if (test) {
-      customContent.draft = JSON.parse(JSON.stringify(test));
-      customContent.draft.questions.forEach(function (question) { question.correct = 0; });
-    } else if (!customContent.draft) {
-      customContent.draft = { id: makeId("own-"), title: "", description: "", revision: "",
+      customContent[draftField] = JSON.parse(JSON.stringify(test));
+      customContent[draftField].questions.forEach(function (question) { question.correct = 0; });
+    } else if (!customContent[draftField]) {
+      customContent[draftField] = { id: makeId("own-"), subject: activeSubject, title: "", description: "", revision: "",
         questions: [newQuestion()] };
     }
     persistContent();
-    window.location.hash = "#/create";
+    window.location.hash = pageLink("create");
     renderPage("page-title", true);
   }
 
   function collectDraft() {
     var form = document.getElementById("test-editor");
-    if (!form || !customContent.draft) return;
-    var draft = customContent.draft;
+    if (!form || !customContent[draftField]) return;
+    var draft = customContent[draftField];
     draft.title = form.elements.namedItem("title").value;
     draft.description = form.elements.namedItem("description").value;
     form.querySelectorAll("[data-question]").forEach(function (block, index) {
@@ -801,7 +884,7 @@
 
   function publishCustomTest() {
     collectDraft();
-    var draft = customContent.draft;
+    var draft = customContent[draftField];
     var test = JSON.parse(JSON.stringify(draft));
     test.title = test.title.trim();
     test.description = test.description.trim();
@@ -821,17 +904,16 @@
     var prior = customContent.tests.find(function (item) { return item.id === test.id; });
     var changedQuestions = !prior || JSON.stringify(prior.questions) !== JSON.stringify(test.questions);
     test.revision = changedQuestions ? makeId("") : prior.revision;
-    test.revision = changedQuestions ? makeId("") : prior.revision;
     if (prior && changedQuestions &&
         records[test.id] && records[test.id].attempt && !records[test.id].attempt.complete &&
         !window.confirm("Сохранить изменения? Текущая попытка этого теста начнётся заново.")) return;
     customContent.tests = customContent.tests.filter(function (item) { return item.id !== test.id; }).concat(test);
-    customContent.draft = null;
+    customContent[draftField] = null;
     persistContent();
     activateCustomTests(activeProfileId);
     if (changedQuestions) records[test.id] = parseRecord(null, test.id);
     saveRecord(test.id);
-    window.location.hash = "#/my-tests";
+    window.location.hash = pageLink("my-tests");
     renderPage("page-title", true);
   }
 
@@ -876,9 +958,18 @@
     return shuffle(selected);
   }
 
-  function shuffledBankQuestions(topicId, bank) {
+  function shuffledBankQuestions(topicId, bank, take) {
     var pool = shuffle(bank);
-    var count = topicTotal(topicId);
+    var count = take || topicTotal(topicId);
+    // Keep source numbering in the full tests. Sample a repeated prompt only once.
+    if (subjectOf(topicById[topicId]) === "documentation" && count < pool.length) {
+      var seenText = new Set();
+      pool = pool.filter(function (question) {
+        if (seenText.has(question.text)) return false;
+        seenText.add(question.text);
+        return true;
+      });
+    }
     var questions = variedQuestions(pool, count);
     var previous = records[topicId].attempt;
     if (!previous) return questions;
@@ -940,6 +1031,13 @@
   }
 
   function randomQuestions(topicId) {
+    if (topicId === docMixed.id) {
+      return shuffle(shuffle(docSections).reduce(function (questions, section) {
+        var asked = new Set(questions.map(function (item) { return item.text; }));
+        var pool = section.questions.filter(function (item) { return !asked.has(item.text); });
+        return questions.concat(shuffledBankQuestions(topicId, pool, mixedLength / docSections.length));
+      }, []));
+    }
     if (topicId === mixed.id) {
       var groups = shuffle(fullSectionTopics.concat(definitionsTopic));
       var perGroup = Math.floor(mixedLength / groups.length);
@@ -974,7 +1072,7 @@
   }
 
   function correctCount(attempt) {
-    return attempt.steps.filter(function (step) { return step.answer === 0; }).length;
+    return attempt.steps.filter(stepRight).length;
   }
 
   function advanceAttempt(record) {
@@ -1028,33 +1126,76 @@
     return record.attempt;
   }
 
+  function pageLink(path, subject) {
+    var root = (subject || activeSubject) === "documentation" ? "#/documentation" : "#";
+    return root + (path ? "/" + path : (root === "#" ? "/" : ""));
+  }
+
+  function syncSubject() {
+    var hash = window.location.hash;
+    var pref = "pharmtest:subject:v1:" + (activeProfileId || "guest");
+    if (!hash) {
+      try {
+        if (window.localStorage.getItem(pref) === "documentation") {
+          hash = pageLink("", "documentation");
+          window.history.replaceState(null, "", hash);
+        }
+      } catch (error) {}
+    }
+    activeSubject = /^#\/documentation(?:\/|$)/.test(hash) ? "documentation" : "pharmacology";
+    draftField = activeSubject === "documentation" ? "docsDraft" : "draft";
+    document.documentElement.setAttribute("data-subject", activeSubject);
+    try {
+      if (window.localStorage.getItem(pref) !== activeSubject) window.localStorage.setItem(pref, activeSubject);
+    } catch (error) {}
+  }
+
+  function renderNavigation(route) {
+    var docs = activeSubject === "documentation";
+    document.querySelector(".brand").setAttribute("href", pageLink(""));
+    document.querySelector(".footer-description").textContent = docs ? "Учебный тренажёр по документированию" : "Учебный тренажёр по фармакологии";
+    var pages = { sections: docs ? "" : "sections", custom: "my-tests", progress: "progress" };
+    document.querySelectorAll("[data-nav]").forEach(function (link) {
+      link.setAttribute("href", pageLink(pages[link.dataset.nav]));
+    });
+    var next = route.page === "progress" ? "progress" : (route.page === "custom" || route.page === "editor") ? "my-tests" : "";
+    document.querySelectorAll("[data-subject-link]").forEach(function (link) {
+      var here = link.dataset.subjectLink === activeSubject;
+      link.setAttribute("href", pageLink(here ? "" : next, link.dataset.subjectLink));
+      if (here) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
   function routeFromHash() {
     var route = window.location.hash.slice(1);
+    if (activeSubject === "documentation") route = route.replace(/^\/documentation(?=\/|$)/, "");
     if (route === "/my-tests") return { page: "custom" };
     if (route === "/create") return { page: "editor" };
     if (route === "/progress") return { page: "progress" };
     if (route === "/sections") return { page: "sections" };
-    if (route === "/medicines") return { page: "modes", topicId: medicineTopic.id };
+    if (activeSubject === "pharmacology" && route === "/medicines") return { page: "modes", topicId: medicineTopic.id };
     var groupMatch = /^\/medicines\/([a-z-]+)$/.exec(route);
-    if (groupMatch) {
+    if (groupMatch && activeSubject === "pharmacology") {
       var groupId = "med-group-" + groupMatch[1];
       return { page: "modes", topicId: modesBySection[groupId] ? groupId : medicineTopic.id };
     }
     var match = /^\/(test|section)\/([a-z0-9-]+)$/.exec(route);
     if (match) {
       var topicId = match[2];
+      if (!topicById[topicId] || !inSubject(topicById[topicId])) return { page: "home" };
       if (match[1] === "test" && topicById[topicId]) return { page: "test", topicId: topicId };
       if (match[1] === "section" && modesBySection[topicId]) return { page: "modes", topicId: topicId };
     }
     return { page: "home" };
   }
 
-  function testLink(topicId) { return "#/test/" + topicId; }
+  function testLink(topicId) { return pageLink("test/" + topicId, subjectOf(topicById[topicId])); }
 
   function modesLink(sectionId) {
     var topic = topicById[sectionId];
     if (topic && topic.medicineGroup) return "#/medicines/" + topic.medicineGroup;
-    return sectionId === medicineTopic.id ? "#/medicines" : "#/section/" + sectionId;
+    return sectionId === medicineTopic.id ? "#/medicines" : pageLink("section/" + sectionId, subjectOf(topic));
   }
 
   function topicLabel(topic) {
@@ -1067,10 +1208,10 @@
 
   function backLink(sectionId) {
     if (topicById[sectionId] && topicById[sectionId].custom) {
-      return '<a class="back-link" href="#/my-tests">' + icon("left", true) + 'Мои тесты</a>';
+      return '<a class="back-link" href="' + pageLink("my-tests") + '">' + icon("left", true) + 'Мои тесты</a>';
     }
     var hasModes = Boolean(modesBySection[sectionId]);
-    return '<a class="back-link" href="' + (hasModes ? modesLink(sectionId) : '#/sections') + '">' +
+    return '<a class="back-link" href="' + (hasModes ? modesLink(sectionId) : pageLink(activeSubject === "documentation" ? "" : "sections")) + '">' +
       icon("left", true) + (hasModes ? 'К выбору теста' : 'Все разделы') + '</a>';
   }
 
@@ -1082,7 +1223,7 @@
         '<span aria-hidden="true">/</span><a href="' + modesLink(topic.parentId || topic.id) + '">К выбору теста</a></nav>';
     }
     return '<div class="test-toolbar">' + back +
-      (profiles.length > 1 ? '<a class="profile-tag" href="#/progress" aria-label="Прогресс профиля ' +
+      (profiles.length > 1 ? '<a class="profile-tag" href="' + pageLink("progress") + '" aria-label="Прогресс профиля ' +
         escapeHtml(profile.name) + '">' + icon("user", true) + '<span>' + escapeHtml(profile.name) + '</span></a>' : '') + '</div>';
   }
 
@@ -1095,6 +1236,59 @@
     var asset = heroAsset();
     return '<picture class="hero-picture"><source srcset="' + asset + '.webp" type="image/webp">' +
       '<img src="' + asset + '.jpg" width="1120" height="747" alt="" fetchpriority="high"></picture>';
+  }
+
+  function subjectTitle() {
+    return activeSubject === "documentation" ? "Документирование" : "Фармакология";
+  }
+
+  function documentationCover() {
+    return '<div class="paper-cover" aria-hidden="true"><img src="./assets/documentation.svg" width="600" height="420" alt=""></div>';
+  }
+
+  function documentationFacts() {
+    return "2 раздела · " + questionsLabel(docLaw.questions.length + docForms.questions.length);
+  }
+
+  function renderDocHome() {
+    var attempt = records[docMixed.id].attempt;
+    var running = attempt && !attempt.complete;
+    var resume = docSections.reduce(function (all, section) {
+      return all.concat(modesBySection[section.id]);
+    }, []).concat(docUnits).filter(function (topic) {
+      var saved = records[topic.id].attempt;
+      return saved && !saved.complete && (answeredCount(saved) || saved.selected !== null || saved.review);
+    });
+    return '<section class="hero doc-hero" aria-labelledby="page-title">' + documentationCover() +
+      '<div class="hero-copy"><span class="course-facts">' + icon("book", true) + documentationFacts() + '</span>' +
+      '<h1 id="page-title" tabindex="-1">Документирование <span>в тестах</span></h1>' +
+      '<p>Повторяйте медицинское право и правила заполнения документов. В смешанном тесте по 30 вопросов из каждого раздела. Ответы откроются в конце.</p>' +
+      '<div class="hero-actions"><a class="button" href="' + testLink(docMixed.id) + '">' + icon("shuffle", true) +
+        (running ? "Продолжить смешанный тест" : attempt ? "Смешанный тест · результат" : "Смешанный тест") +
+        '<span class="run-size" aria-label="' + questionsLabel(attempt ? attempt.steps.length : mixedLength) + '">' + (attempt ? attempt.steps.length : mixedLength) + '</span></a>' +
+        '<a class="hero-link" href="' + pageLink("progress") + '">Мой прогресс</a></div></div></section>' +
+      '<section class="section-list" id="sections" aria-labelledby="sections-title"><div class="section-heading">' +
+        '<h2 id="sections-title" tabindex="-1">Разделы</h2><p>Весь тест или 30 случайных вопросов</p></div>' +
+      '<div class="feature-grid docs-grid">' + docSections.map(function (topic) { return renderTopicCard(topic); }).join("") + '</div></section>' +
+      (resume.length ? '<section class="resume-docs"><h2>Продолжить</h2><div class="progress-list">' +
+        resume.map(renderProgressTopic).join("") + '</div></section>' : "");
+  }
+
+  function renderDocumentationDetails(topic) {
+    var law = topic.id === docLaw.id;
+    var units = law ? '<section class="doc-units" aria-labelledby="unit-title"><h2 id="unit-title">По темам из файла</h2>' +
+      '<div class="unit-grid">' + docUnits.map(function (unit) {
+        var record = records[unit.id];
+        var progress = record.attempt && !record.attempt.complete ? "Продолжить · " + answeredCount(record.attempt) + " из " + record.attempt.steps.length :
+          record.stats.count ? "Результат · " + percent(record.stats.last, record.stats.lastTotal) + "%" : questionsLabel(unit.questions.length);
+        return '<a class="doc-unit theme-lilac" href="' + testLink(unit.id) + '">' + topicIcon(unit) +
+          '<div><small>Тест ' + unit.block + ' · ' + progress + '</small><strong>' + escapeHtml(unit.longTitle) + '</strong></div></a>';
+      }).join("") + '</div></section>' : "";
+    return units + '<aside class="key-info">' + icon("book", true) +
+      '<div><h2>Как проверяются ответы</h2><p>Вопросы и варианты перемешиваются. Если нужно выбрать несколько ответов, балл засчитывается только за точное совпадение с учебным ключом.</p>' +
+      '<p>' + (law ? 'В разборе указаны номера теста и задания, а также статьи законов. Повтор из исходного теста сохранён.' :
+        'У спорных заданий есть пояснения. Вопросы с обрезанными или недостающими вариантами дополнены для тренировки.') +
+      '</p></div></aside>';
   }
 
   function renderHome() {
@@ -1125,7 +1319,7 @@
   function renderTopicCard(topic, modeCard) {
     var attempt = records[topic.id].attempt;
     var chooseMode = !modeCard && modesBySection[topic.id];
-    var featured = !modeCard && (topic.id === medicineTopic.id || topic.id === definitionsTopic.id);
+    var featured = !modeCard && (topic.id === medicineTopic.id || topic.id === definitionsTopic.id || topic.subject === "documentation");
     var action = "Начать тест";
     if (chooseMode) {
       action = "Выбрать тест";
@@ -1139,6 +1333,7 @@
     var heading = modeCard ? "h2" : "h3";
     var withNotes = !modeCard && topic.studyNotes;
     if (withNotes) action = "Конспект и тесты";
+    if (chooseMode && topic === docLaw) action = "Выбрать тест или тему";
     return '<a class="topic-card enter theme-' + topic.theme + (featured ? ' is-featured' : '') + (withNotes ? ' has-notes' : '') + '" href="' + href + '" aria-labelledby="topic-' + topic.id + ' count-' + topic.id + ' action-' + topic.id + '">' +
       '<div class="topic-top">' + topicIcon(topic) + '<span class="topic-count" id="count-' + topic.id + '">' + questionsLabel(topicTotal(topic.id)) + '</span></div>' +
       '<div class="topic-copy"><' + heading + ' class="topic-title" id="topic-' + topic.id + '">' + escapeHtml(title) + '</' + heading + '><p>' + escapeHtml(description) + '</p></div>' +
@@ -1169,18 +1364,30 @@
     return category ? '<span class="question-category category-' + category.id + '">' + escapeHtml(category.label) + '</span>' : "";
   }
 
-  function renderStudyNotes(topic) {
+  function renderStudyNotes(topic, slide) {
     if (!topic.studyNotes) return "";
-    return '<details class="study-notes review-item theme-' + topic.theme + '"><summary>' + icon("book", true) +
-      '<span>Краткий конспект</span></summary><ol class="study-blocks">' +
-      topic.studyNotes.map(function (block) {
+    var blocks = slide ? topic.studyNotes.filter(function (block) {
+      return slide >= block.first && slide <= block.last;
+    }) : topic.studyNotes;
+    if (!blocks.length) return "";
+    var label = slide ? "Повторить по конспекту · слайд " + slide : "Краткий конспект";
+    return '<details class="study-notes review-item theme-' + topic.theme + (slide ? ' study-excerpt' : '') + '"><summary>' + icon("book", true) +
+      '<span>' + escapeHtml(label) + '</span></summary><ol class="study-blocks">' +
+      blocks.map(function (block) {
         var terms = block.groups ? '<dl>' + block.groups.map(function (pair) {
           return '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>';
         }).join("") + '</dl>' : "";
-        return '<li><h2>' + escapeHtml(block.title) + '</h2>' +
+        var slides = block.first && !slide ? '<small class="study-slides">Слайды ' + block.first + '-' + block.last + '</small>' : '';
+        return '<li><h2>' + escapeHtml(block.title) + '</h2>' + slides +
           block.paragraphs.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join("") +
           terms + '</li>';
       }).join("") + '</ol></details>';
+  }
+
+  function renderQuestionNotes(question) {
+    var entry = questionById[question.id];
+    if (!entry || entry.section.custom || !Number.isInteger(question.slide)) return "";
+    return renderStudyNotes(entry.section, question.slide);
   }
 
   function renderModeMenu(topic) {
@@ -1193,7 +1400,7 @@
     return '<div class="page-narrow mode-page">' + back + topicHeading(topic, topic.title, topic.description) + renderStudyNotes(topic) +
       '<div class="format-heading"><h2>' + (formats.length === 1 ? "Тест по группе" : "Выберите формат") + '</h2>' + formatHint + '</div>' +
       '<div class="mode-grid' + (formats.length === 1 ? ' single-mode' : '') + '">' + formats.map(function (mode) { return renderTopicCard(mode, true); }).join("") + '</div>' +
-      renderCoverage(topic) +
+      (topic.subject === "documentation" ? renderDocumentationDetails(topic) : renderCoverage(topic)) +
       (topic.id === "efferent" ? renderAutonomicNotes() : '') + '</div>';
   }
 
@@ -1274,20 +1481,46 @@
       '</div></details>';
   }
 
+  function fileLabel(question) {
+    if (!Number.isInteger(question.sourceNo)) return "";
+    var title = question.block ? docUnits[question.block - 1].title + " · Тест " + question.block : question.categoryLabel;
+    return '<span class="source-no">' + escapeHtml(title) + ' · № ' + question.sourceNo + '</span>';
+  }
+
+  function optionSummary(question, answer, title, style) {
+    var values = Array.isArray(answer) ? answer : [answer];
+    if (values.length === 1) return '<p class="' + style + '"><strong>' + title + '</strong> - ' + escapeHtml(question.options[values[0]]) + '</p>';
+    return '<div class="answers-set ' + style + '"><strong>' + title + '</strong><ul>' +
+      values.map(function (index) { return '<li>' + escapeHtml(question.options[index]) + '</li>'; }).join("") + '</ul></div>';
+  }
+
+  function explainQuestion(question) {
+    var note = question.explanation ? '<p class="' + (question.caution ? "key-caution" : "key-explanation") + '">' +
+      (question.caution ? '<strong>Уточнение к ключу. </strong>' : '') + escapeHtml(question.explanation) + '</p>' : "";
+    if (question.supplement) note += '<p class="key-extra">Недостающие варианты ответа добавлены для тренировки.</p>';
+    return note;
+  }
+
   function renderChoice(question, position, optionIndex, selected, answer, reveal) {
     var checked = answer !== null;
     var state = "";
     var marker = "";
-    if (reveal && checked && optionIndex === 0) {
-      state = " is-correct";
-      marker = '<span class="choice-marker">' + icon("check", true) + '<span class="visually-hidden">Правильный ответ</span></span>';
-    } else if (reveal && checked && optionIndex === answer) {
+    var multi = multiple(question);
+    var marked = selectedContains(checked ? answer : selected, optionIndex);
+    var expected = selectedContains(question.answers || [0], optionIndex);
+    if (reveal && checked && expected) {
+      state = " is-correct" + (marked ? "" : " is-missed");
+      marker = '<span class="choice-marker">' + (marked ? icon("check", true) : icon("plus", true)) +
+        '<span class="visually-hidden">' + (marked ? "Верный вариант" : "Не выбран верный вариант") + '</span></span>';
+    } else if (reveal && checked && marked) {
       state = " is-wrong";
-      marker = '<span class="choice-marker">' + icon("cross", true) + '<span class="visually-hidden">Ваш ответ неверен</span></span>';
+      marker = '<span class="choice-marker">' + icon("cross", true) + '<span class="visually-hidden">Лишний вариант</span></span>';
     }
-    return '<label class="choice' + state + '"><input type="radio" name="answer" value="' + optionIndex + '"' +
-      ((checked ? answer : selected) === optionIndex ? " checked" : "") + (checked ? " disabled" : "") + '>' +
-      '<span class="choice-body"><span class="choice-letter" aria-hidden="true">' + (letters[position] || position + 1) + '</span>' +
+    return '<label class="choice' + (multi ? ' multi-choice' : '') + state + '"><input type="' +
+      (multi ? 'checkbox' : 'radio') + '" name="answer" value="' + optionIndex + '"' +
+      (marked ? " checked" : "") + (checked ? " disabled" : "") + '>' +
+      '<span class="choice-body">' + (multi ? '<span aria-hidden="true" class="check-box">' + icon("check", true) + '</span>' :
+        '<span class="choice-letter" aria-hidden="true">' + (letters[position] || position + 1) + '</span>') +
       '<span class="choice-text">' + escapeHtml(question.options[optionIndex]) + '</span>' + marker + '</span></label>';
   }
 
@@ -1301,18 +1534,20 @@
 
   function answerStreak(attempt) {
     var count = 0;
-    for (var index = attempt.cursor; index >= 0 && attempt.steps[index].answer === 0; index -= 1) count += 1;
+    for (var index = attempt.cursor; index >= 0 && stepRight(attempt.steps[index]); index -= 1) count += 1;
     return count;
   }
 
   function renderFeedback(question, answer, streak) {
     if (answer === null) return "";
-    var correct = answer === 0;
+    var correct = rightAnswer(question, answer);
+    var resultLabel = question.caution ? (correct ? "Совпадает с ключом" : "Ответ отличается от ключа") : (correct ? "Верно" : "Ответ неверный");
     return '<div class="feedback' + (correct ? "" : " is-wrong") + '" id="answer-feedback" tabindex="-1" role="status">' +
-      '<div class="feedback-heading"><span class="feedback-symbol" aria-hidden="true">' + icon(correct ? "check" : "cross", true) + '</span><div><strong>' + (correct ? "Верно" : "Ответ неверный") + '</strong>' +
+      '<div class="feedback-heading"><span class="feedback-symbol" aria-hidden="true">' + icon(correct ? "check" : "cross", true) + '</span><div><strong>' + resultLabel + '</strong>' +
       (correct && streak >= 3 ? '<span class="feedback-streak">' + countLabel(streak, "верный ответ подряд", "верных ответа подряд", "верных ответов подряд") + '</span>' : '') + '</div></div>' +
-      (correct ? '' : '<p>Правильный ответ - ' + escapeHtml(question.options[0]) + '.</p>') +
-      (question.explanation ? '<p>' + escapeHtml(question.explanation) + '</p>' : '') + '</div>';
+      (correct ? '' : optionSummary(question, question.answers || [0], question.caution ? "Ответ по ключу" : multiple(question) ? "Верные варианты" : "Правильный ответ", "answer-key")) +
+      explainQuestion(question) + '</div>' +
+      renderQuestionNotes(question);
   }
 
   function renderTest(topic, attempt) {
@@ -1320,7 +1555,7 @@
     var entry = questionById[step.id];
     var question = entry.question;
     var checked = step.answer !== null;
-    var delayedFeedback = topic.id === mixed.id;
+    var delayedFeedback = isMixed(topic.id);
     var legacyMixed = isLegacyMixedAttempt(topic.id, attempt);
     var total = attempt.steps.length;
     var filled = answeredCount(attempt);
@@ -1335,7 +1570,7 @@
     if (legacyMixed) description = "Начатая попытка. Ответы после завершения.";
     else if (topic.modeTitle && total < topicTotal(topic.id)) description = "Сохранённая попытка. Новые вопросы появятся при запуске заново.";
     if (attempt.review) description = delayedFeedback ? "Повторение вопросов. Ответы после завершения." : "Повторение вопросов";
-    var hint = "Выберите один вариант";
+    var hint = multiple(question) ? "Отметьте все верные варианты" : "Выберите один вариант";
     if (entry.section.id === definitionsTopic.id || question.category === "definition") {
       hint = entry.replacementId ? "Выберите определение термина" : "Выберите термин по определению";
     }
@@ -1349,8 +1584,8 @@
       '<span style="--fill:' + percent(filled, total) + '%;--prior:' + percent(prior, total) + '%"></span></div>' +
       '<section class="panel' + (checked ? "" : " enter") + '" aria-labelledby="question-title">' +
       (delayedFeedback ? '<span class="question-topic theme-' + entry.section.theme + '">' + escapeHtml(entry.section.title) + '</span>' : '') +
-      renderQuestionCategory(question) + '<h2 class="question-title" id="question-title" tabindex="-1">' + escapeHtml(question.text) + '</h2>' +
-      '<p class="question-hint">' + hint + '</p>' +
+      fileLabel(question) + renderQuestionCategory(question) + '<h2 class="question-title" id="question-title" tabindex="-1">' + escapeHtml(question.text) + '</h2>' +
+      '<p class="question-hint">' + hint + (multiple(question) && !checked ? '<span id="selected-count" aria-live="polite">Выбрано ' + (attempt.selected || []).length + '</span>' : '') + '</p>' +
       '<form id="question-form"><fieldset class="choices"><legend class="visually-hidden">' + escapeHtml(question.text) + '</legend>' +
       step.order.map(function (optionIndex, position) {
         return renderChoice(question, position, optionIndex, attempt.selected, step.answer, !delayedFeedback);
@@ -1374,7 +1609,7 @@
   }
 
   function renderReview(topic, attempt, mistakes, skipped) {
-    var showAll = topic.id === mixed.id;
+    var showAll = isMixed(topic.id) || topic.subject === "documentation";
     var entries = showAll ? attempt.steps : mistakes;
     if (!entries.length) return '';
     var canFilter = showAll && mistakes.length > 0 && mistakes.length < entries.length;
@@ -1386,20 +1621,21 @@
       '</div><div class="review-list" id="review-list">' + entries.map(function (step, index) {
       var entry = questionById[step.id];
       var question = entry.question;
-      var correct = step.answer === 0;
+      var correct = stepRight(step);
       var unanswered = step.answer === null;
       var marker = correct ? "check" : (unanswered ? "minus" : "cross");
       var markerClass = correct ? "right-text" : (unanswered ? "unanswered-text" : "wrong-text");
       var answerLabel = correct ? "Верно" : (unanswered ? "Без ответа" : "Ошибка");
       var answer = unanswered ? '<p class="unanswered-text">Без ответа</p>' : (correct ? '' :
-        '<p class="wrong-text"><strong>Ваш ответ</strong> - ' + escapeHtml(question.options[step.answer]) + '</p>');
+        optionSummary(question, step.answer, "Ваш ответ", "wrong-text"));
       return '<details class="review-item" data-correct="' + correct + '"' + (index === 0 ? ' open' : '') + '><summary>' +
         '<span class="review-mark ' + markerClass + '">' + icon(marker, true) +
         '<span class="visually-hidden">' + answerLabel + '</span></span><span>' + escapeHtml(question.text) + '</span></summary>' +
         '<div class="review-copy">' + (showAll ? '<p class="review-topic">' + escapeHtml(entry.section.title) + '</p>' : '') +
-        answer +
-        '<p class="right-text"><strong>' + (correct ? "Ваш ответ верный" : "Правильный ответ") + '</strong> - ' + escapeHtml(question.options[0]) + '</p>' +
-        (question.explanation ? '<p>' + escapeHtml(question.explanation) + '</p>' : '') + '</div></details>';
+        fileLabel(question) + answer +
+        optionSummary(question, question.answers || [0], question.caution ? "Ответ по ключу" :
+          correct ? "Ваш ответ верный" : multiple(question) ? "Верные варианты" : "Правильный ответ", "right-text") +
+        explainQuestion(question) + renderQuestionNotes(question) + '</div></details>';
     }).join("") + '</div></section>';
   }
 
@@ -1408,11 +1644,11 @@
     var correct = correctCount(attempt);
     var skipped = total - answeredCount(attempt);
     var score = percent(correct, total);
-    var mistakes = attempt.steps.filter(function (step) { return step.answer !== 0; });
+    var mistakes = attempt.steps.filter(function (step) { return !stepRight(step); });
     var title = skipped ? "Тест завершён досрочно" : (mistakes.length ? "Тест завершён" : "Все ответы верны");
     var retryLabel = skipped ? "Повторить ошибки и пропуски" : "Повторить ошибки";
-    var restartLabel = "Пройти ещё раз";
-    if (attempt.review) restartLabel = topic.limit ? "Новая случайная подборка" : "Пройти полный тест";
+    var restartLabel = isMixed(topic.id) || topic.limit ? "Новая случайная подборка" : "Пройти ещё раз";
+    if (attempt.review) restartLabel = topic.limit || isMixed(topic.id) ? "Новая случайная подборка" : "Пройти полный тест";
 
     return '<div class="page-narrow">' + testToolbar(topic) +
       '<section class="result-banner enter" aria-labelledby="page-title"><div class="result-copy">' +
@@ -1426,7 +1662,7 @@
       (mistakes.length ? '<button class="button" type="button" data-action="review">' + icon("repeat", true) + retryLabel + '</button>' : '') +
       '<button class="button' + (mistakes.length ? " button-secondary" : "") + '" type="button" data-action="restart">' +
       restartLabel + '</button>' +
-      '<a class="button button-secondary" href="#/progress">Мой прогресс</a></div>' + renderReview(topic, attempt, mistakes, skipped) + '</div>';
+      '<a class="button button-secondary" href="' + pageLink("progress") + '">Мой прогресс</a></div>' + renderReview(topic, attempt, mistakes, skipped) + '</div>';
   }
 
   function renderProgressTopic(topic) {
@@ -1484,6 +1720,7 @@
   }
 
   function renderWelcome() {
+    var docs = activeSubject === "documentation";
     var restoring = welcomeMode === "restore";
     var form = restoring ? '<form id="profile-import-form"><label for="profile-import-code">Код из 16 символов</label>' +
       '<input id="profile-import-code" class="profile-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" required placeholder="XXXX XXXX XXXX XXXX">' +
@@ -1491,10 +1728,11 @@
       '<form id="profile-form"><label for="profile-name">Название профиля</label>' +
       '<input id="profile-name" maxlength="32" placeholder="Как вас называть?" autocomplete="nickname" required>' +
       '<p class="field-help">Придумайте имя, по которому узнаете свой профиль.</p><button class="button" type="submit">Создать профиль ' + icon("right", true) + '</button></form>';
-    return '<section class="welcome" aria-labelledby="page-title"><div class="welcome-visual">' + capsulePicture() +
-      '<div class="welcome-copy"><span class="course-facts">' + icon("book", true) + countLabel(sections.length, "тема", "темы", "тем") + ' · ' + questionsLabel(courseQuestionCount()) + '</span>' +
-      '<h1 id="page-title" tabindex="-1">Фармакология <em>в тестах</em></h1>' +
-      '<p>Тренируйтесь по группам препаратов, собирайте свои тесты и сохраняйте прогресс.</p></div></div>' +
+    return '<section class="welcome" aria-labelledby="page-title"><div class="welcome-visual">' + (docs ? documentationCover() : capsulePicture()) +
+      '<div class="welcome-copy"><span class="course-facts">' + icon("book", true) + (docs ? documentationFacts() : countLabel(sections.length, "тема", "темы", "тем") + ' · ' + questionsLabel(courseQuestionCount())) + '</span>' +
+      '<h1 id="page-title" tabindex="-1">' + subjectTitle() + ' <em>в тестах</em></h1>' +
+      '<p>' + (docs ? 'Изучайте медицинское право и ведение документации. Прогресс по каждому предмету сохраняется отдельно.' :
+        'Тренируйтесь по группам препаратов, собирайте свои тесты и сохраняйте прогресс.') + '</p></div></div>' +
       '<div class="welcome-form"><div class="segmented" role="group" aria-label="Вход в профиль">' +
       '<button type="button" data-action="welcome-create" aria-pressed="' + !restoring + '">Новый профиль</button>' +
       '<button type="button" data-action="welcome-restore" aria-pressed="' + restoring + '">У меня есть код</button></div>' +
@@ -1516,7 +1754,7 @@
   }
 
   function renderCustomTests() {
-    var cards = customContent.tests.map(function (test) {
+    var cards = customContent.tests.filter(inSubject).map(function (test) {
       var record = records[test.id];
       var label = record.attempt ? (record.attempt.complete ? "Результат" : "Продолжить") : "Пройти тест";
       return '<article class="custom-card enter"><div class="custom-card-top"><span class="tile-icon">' + icon("edit") + '</span>' +
@@ -1528,8 +1766,8 @@
         '<button class="icon-button" type="button" data-action="delete-test" data-id="' + test.id + '" aria-label="Удалить ' + escapeHtml(test.title) + '">' + icon("trash", true) + '</button></div></article>';
     }).join("");
     return '<div class="creator-page"><div class="creator-heading"><div><h1 id="page-title" tabindex="-1">Мои тесты</h1>' +
-      '<p>Коллекция профиля ' + escapeHtml(findProfile(activeProfileId).name) + '</p></div>' +
-      '<button class="button" type="button" data-action="create-test">' + icon("plus", true) + (customContent.draft ? 'Продолжить черновик' : 'Создать тест') + '</button></div>' +
+      '<p>' + subjectTitle() + ' · Профиль ' + escapeHtml(findProfile(activeProfileId).name) + '</p></div>' +
+      '<button class="button" type="button" data-action="create-test">' + icon("plus", true) + (customContent[draftField] ? 'Продолжить черновик' : 'Создать тест') + '</button></div>' +
       '<div class="creator-backup">' + icon("shield", true) + '<div><p data-backup-status>' + backupStatus() + '</p>' +
       '<button class="text-button" type="button" data-action="share-profile">Сохранить код профиля</button></div></div>' +
       (cards ? '<div class="custom-grid">' + cards + '</div>' :
@@ -1539,7 +1777,7 @@
   }
 
   function renderEditor() {
-    var draft = customContent.draft;
+    var draft = customContent[draftField];
     if (!draft) return renderCustomTests();
     var questions = draft.questions.map(function (question, index) {
       var key = "editor-" + index;
@@ -1561,7 +1799,7 @@
         '<label class="explanation-label" for="' + key + '-explanation">Пояснение <span>по желанию</span></label>' +
         '<textarea name="explanation" id="' + key + '-explanation" rows="2" maxlength="10000" placeholder="Почему этот ответ верный?">' + escapeHtml(question.explanation) + '</textarea></section>';
     }).join("");
-    return '<div class="editor-page"><a class="back-link" href="#/my-tests">' + icon("left", true) + 'Мои тесты</a>' +
+    return '<div class="editor-page"><a class="back-link" href="' + pageLink("my-tests") + '">' + icon("left", true) + 'Мои тесты</a>' +
       '<div class="creator-heading"><div><h1 id="page-title" tabindex="-1">Конструктор теста</h1><p id="draft-status" role="status">' +
       (storageAvailable ? 'Черновик сохранён в браузере' : 'Черновик доступен до закрытия страницы') + '</p></div></div>' +
       '<form id="test-editor"><div class="editor-layout"><aside class="editor-sidebar"><section class="editor-meta">' +
@@ -1577,21 +1815,28 @@
   }
 
   function renderProgress() {
-    var completedGroups = medicineGroups.filter(function (group) {
+    var docs = activeSubject === "documentation";
+    var visibleCards = docs ? docSections : sectionCards;
+    var visibleTopics = topics.filter(inSubject);
+    var completedGroups = (docs ? [] : medicineGroups).filter(function (group) {
       return modesBySection[group.id].some(function (mode) { return records[mode.id].stats.count > 0; });
     }).length;
-    var completedSections = sectionCards.filter(function (topic) {
+    var completedSections = visibleCards.filter(function (topic) {
+      if (topic === docLaw && docUnits.every(function (item) { return records[item.id].stats.count > 0; })) return true;
       if (topic.id === medicineTopic.id && completedGroups > 0 && completedGroups === medicineGroups.length) return true;
       return (modesBySection[topic.id] || [topic]).some(function (mode) { return records[mode.id].stats.count > 0; });
     }).length;
-    var attempts = topics.reduce(function (sum, topic) { return sum + records[topic.id].stats.count; }, 0);
+    var attempts = visibleTopics.reduce(function (sum, topic) { return sum + records[topic.id].stats.count; }, 0);
     return '<div class="page-narrow enter">' + backLink() +
-      '<h1 class="page-title" id="page-title" tabindex="-1">Мой прогресс</h1>' + renderProfiles() +
-      '<div class="metrics"><div class="metric"><strong>' + completedSections + ' из ' + sectionCards.length + '</strong><span>Разделов пройдено</span></div>' +
+      '<h1 class="page-title" id="page-title" tabindex="-1">Мой прогресс</h1><p class="subject-caption">' + subjectTitle() + '</p>' + renderProfiles() +
+      '<div class="metrics"><div class="metric"><strong>' + completedSections + ' из ' + visibleCards.length + '</strong><span>Разделов пройдено</span></div>' +
       '<div class="metric"><strong>' + attempts + '</strong><span>Завершённых тестов</span></div></div>' +
+      (docs ? '<details class="group-progress"><summary>' + icon("scales", true) + '<span>Темы медицинского права</span><small>Пройдено ' +
+        docUnits.filter(function (unit) { return records[unit.id].stats.count; }).length + ' из 4</small>' + icon("down", true) + '</summary>' +
+        '<div class="progress-list">' + docUnits.map(renderProgressTopic).join("") + '</div></details>' :
       '<details class="group-progress"><summary>' + icon("layers", true) + '<span>Группы препаратов</span><small>Пройдено ' + completedGroups + ' из ' + medicineGroups.length + '</small>' + icon("down", true) + '</summary>' +
-      '<div class="progress-list">' + medicineGroups.map(function (group) { return modesBySection[group.id].map(renderProgressTopic).join(""); }).join("") + '</div></details>' +
-      '<div class="progress-list">' + topics.filter(function (topic) { return !topic.medicineGroup; }).map(renderProgressTopic).join("") + '</div></div>';
+      '<div class="progress-list">' + medicineGroups.map(function (group) { return modesBySection[group.id].map(renderProgressTopic).join(""); }).join("") + '</div></details>') +
+      '<div class="progress-list">' + visibleTopics.filter(function (topic) { return !topic.medicineGroup && !topic.block; }).map(renderProgressTopic).join("") + '</div></div>';
   }
 
   function setFocus(id, keepScroll) {
@@ -1607,7 +1852,9 @@
 
   function renderPage(focusId, toTop) {
     if (window.PharmEffects) window.PharmEffects.cancel();
+    syncSubject();
     var route = routeFromHash();
+    renderNavigation(route);
     document.documentElement.setAttribute("data-screen", !activeProfileId || codeNotice === activeProfileId ? "welcome" : route.page);
     if (!activeProfileId) {
       app.innerHTML = renderWelcome();
@@ -1623,7 +1870,7 @@
       if (toTop) window.scrollTo(0, 0);
       return;
     }
-    if (route.page === "custom" || route.page === "editor" && !customContent.draft) {
+    if (route.page === "custom" || route.page === "editor" && !customContent[draftField]) {
       app.innerHTML = renderCustomTests();
       document.title = "Мои тесты - ФармТест";
     } else if (route.page === "editor") {
@@ -1642,8 +1889,9 @@
       app.innerHTML = renderModeMenu(section);
       document.title = section.title + " - ФармТест";
     } else {
-      app.innerHTML = renderHome();
-      document.title = "ФармТест - фармакология в тестах";
+      var docs = activeSubject === "documentation";
+      app.innerHTML = docs ? renderDocHome() : renderHome();
+      document.title = docs ? "Документирование - ФармТест" : "ФармТест - фармакология в тестах";
     }
     document.querySelectorAll("[data-nav]").forEach(function (link) {
       var active = link.dataset.nav === route.page ||
@@ -1670,9 +1918,17 @@
     if (attempt.complete || step.answer !== null) return;
     var selected = Number(event.target.value);
     if (step.order.indexOf(selected) === -1) return;
-    attempt.selected = selected;
+    if (multiple(questionById[step.id].question)) {
+      var values = (attempt.selected || []).filter(function (value) { return value !== selected; });
+      if (event.target.checked) values.push(selected);
+      attempt.selected = values.length ? values : null;
+      var counter = document.getElementById("selected-count");
+      if (counter) counter.textContent = "Выбрано " + values.length;
+    } else {
+      attempt.selected = selected;
+    }
     saveRecord(route.topicId);
-    document.querySelector("#question-form button[type=submit]").disabled = false;
+    document.querySelector("#question-form button[type=submit]").disabled = attempt.selected === null;
   });
 
   app.addEventListener("input", function (event) {
@@ -1708,7 +1964,7 @@
     if (attempt.complete || step.answer !== null || attempt.selected === null) return;
     step.answer = attempt.selected;
     attempt.selected = null;
-    var delayedFeedback = route.topicId === mixed.id;
+    var delayedFeedback = isMixed(route.topicId);
     if (delayedFeedback) advanceAttempt(record);
     saveRecord(route.topicId);
     if (delayedFeedback) {
@@ -1717,7 +1973,7 @@
       else reactToAnswer("advance");
     } else {
       renderPage("answer-feedback", false);
-      reactToAnswer(step.answer === 0 ? "correct" : "wrong");
+      reactToAnswer(stepRight(step) ? "correct" : "wrong");
     }
   });
 
@@ -1747,7 +2003,7 @@
     }
     if (action === "backup-retry") { scheduleBackup(activeProfileId, true); return; }
     if (action === "create-test" || action === "edit-test") {
-      if (action === "edit-test" && customContent.draft && customContent.draft.id !== button.dataset.id &&
+      if (action === "edit-test" && customContent[draftField] && customContent[draftField].id !== button.dataset.id &&
           !window.confirm("Открыть другой тест? Текущий черновик будет заменён.")) return;
       openEditor(button.dataset.id);
       return;
@@ -1755,8 +2011,9 @@
     if (action === "delete-test") {
       if (!window.confirm("Удалить этот тест и его результаты из профиля?")) return;
       var id = button.dataset.id;
+      if (!topicById[id] || !topicById[id].custom || !inSubject(topicById[id])) return;
       customContent.tests = customContent.tests.filter(function (test) { return test.id !== id; });
-      if (customContent.draft && customContent.draft.id === id) customContent.draft = null;
+      if (customContent[draftField] && customContent[draftField].id === id) customContent[draftField] = null;
       persistContent();
       if (storageAvailable) {
         try { window.localStorage.removeItem(recordPrefix(activeProfileId) + id); } catch (error) {}
@@ -1769,7 +2026,7 @@
     if (["add-question", "remove-question", "move-question", "add-option", "remove-option", "scroll-question"].indexOf(action) !== -1) {
       event.preventDefault();
       collectDraft();
-      var draft = customContent.draft;
+      var draft = customContent[draftField];
       var index = Number(button.dataset.index);
       if (action === "scroll-question") { setFocus("editor-" + index + "-text", true); return; }
       if (action === "add-question") { draft.questions.push(newQuestion()); index = draft.questions.length - 1; }
@@ -1836,7 +2093,7 @@
           !window.confirm("Начать тест заново? Ответы в текущей попытке будут сброшены.")) return;
       record.attempt = newAttempt(route.topicId);
     } else if (action === "review" && attempt.complete) {
-      var missed = attempt.steps.filter(function (step) { return step.answer !== 0; }).map(function (step) {
+      var missed = attempt.steps.filter(function (step) { return !stepRight(step); }).map(function (step) {
         return questionById[step.id].replacementId || step.id;
       });
       if (!missed.length) return;
@@ -1882,7 +2139,7 @@
   });
 
   document.querySelector('[data-nav="sections"]').addEventListener("click", function () {
-    if (routeFromHash().page === "sections") {
+    if (routeFromHash().page === "sections" && document.getElementById("sections")) {
       document.getElementById("sections").scrollIntoView();
       setFocus("sections-title", true);
     }

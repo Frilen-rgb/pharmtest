@@ -1,5 +1,21 @@
 # Источники к дополнению вопросов
 
+## Документирование
+
+- `Medpravo_89_voprosov_vse_varianty.docx` содержит четыре теста по медицинскому праву. Номера вопросов указаны в пределах исходного теста. Ответы перенесены из строк под заданиями.
+- `Тест_медицинская_документация.docx` содержит 51 вопрос. Для подсчёта баллов используется таблица ответов в конце документа. Вопросы 12, 21, 24, 30 и 40 отмечены как спорные в самом файле. Во время разбора можно сверить с преподавателем и другие отмеченные задания, в том числе вопрос 50.
+
+В заданиях 26, 27, 45, 46, 47 и 48 второго файла часть вариантов не видна. В них добавлены варианты для тренировки. Ещё в 14 заданиях двух файлов изначально было меньше четырёх вариантов. Все эти дополнения помечены в разборе. Некоторые формулировки уточнены с учётом контекста вопроса и редакции документа. Для оценки сохранены учебные ключи. Для практической работы сверяйтесь с действующим текстом нормативного акта.
+
+### Нормативные документы к пояснениям
+
+- [Приказ Минздрава России № 530н. Формы стационарной документации](https://www.consultant.ru/document/cons_doc_LAW_429359/2ff7a8c72de3994f30496a0ccbb1ddafdaddf518/)
+- [Приказ Минздрава России № 274н. Талон пациента, форма № 025-1/у](https://www.consultant.ru/document/cons_doc_LAW_506684/8cb361cb6d619e63724a1b3e42c483d56992be81/)
+- [Закон № 323-ФЗ, статья 22. Информация о состоянии здоровья](https://www.consultant.ru/document/cons_doc_LAW_121895/d2872d82b3b26ca307971f590ce02dd37f71cafc/)
+- [ТК РФ, статья 68. Оформление приёма на работу](https://www.consultant.ru/document/cons_doc_LAW_34683/1d91a5e82050178caef5d0eea647ee6caf4effd1/)
+
+## Фармакология
+
 Проверены 17 ноября 2026 года. Основой тестов служат конспекты курса. Клинические свойства препаратов уточнены по приведённым инструкциям и справочникам.
 
 ## Общая фармакология
@@ -129,3 +145,15 @@
 - Показания и возможные нежелательные реакции. [Мирамистин](https://miramistin.ru/miramistin-instrukciya-po-primeneniyu/), [Фурацилин, нитрофурал](https://avexima.ru/upload/clouds/1/iblock/c70/c70ac0d1eb14e8d04936fdc5bc923b24/bb46d396906b7c7ecbfc97e31eed7ba0.pdf), [Сиалор, серебра протеинат](https://sialor.ru/upload/iblock/76d/3y0i6d23zofgp00r5uohpa7hf0vtsy2s/Sialor_kapli_155kh147_1_.pdf).
 - Назначение дезинфицирующих средств. [Meliseptol rapid, B. Braun](https://catalogs.bbraun.com/en-01/p/PRID00000184/meliseptol-rapid-surface-disinfection) и [Lysoformin 3000, Lysoform](https://www.lysoform.de/en/produkte/lysoformin-3000).
 - Прижигающие свойства отдельных форм [нитрата серебра, DailyMed](https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=a3ce4ed7-983f-55ef-e053-2a95a90a5efa) и [риск химического ожога при воздействии перманганата калия, Oxford Health NHS](https://www.oxfordhealth.nhs.uk/wp-content/uploads/2022/01/Potassium-Permanganate-Guidance-and-Risk-Assessment-.pdf).
+
+## Антисептики и антибиотики
+
+Отдельный раздел по презентации `lektsia_protivomikrobnye_sredstva-1.ppt`. Вопросы сопровождаются номерами слайдов. Встроенный конспект пересказывает лекцию и уточняет отдельные формулировки. Исходные изображения, схемы лечения и дозировки в сайт не включены. Сведения о препаратах и показаниях сверены 16 декабря 2026 года.
+
+- Слайды 1-29. [ВОЗ о работе Игнаца Земмельвайса](https://www.who.int/europe/news/item/19-06-2018-commemorating-the-impact-of-semmelweis-work-on-global-health), [CDC о дезинфицирующих средствах и йодофорах](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/chemical-disinfectants.html), [NHS о применении хлоргексидина](https://www.nhs.uk/medicines/chlorhexidine/about-chlorhexidine/). Для местных препаратов использованы также инструкции из раздела об антисептиках выше.
+- Слайды 30-44. [Принципы антибактериальной терапии](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/overview-of-antibacterial-medications), [фосфомицин](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/fosfomycin) и [рекомендации CDC о применении антибиотиков](https://www.cdc.gov/antibiotic-use/about/).
+- Слайды 45-54. [Пенициллины и комбинации](https://www.msdmanuals.com/professional/multimedia/table/penicillins), [CDC о стрептококковом фарингите](https://www.cdc.gov/group-a-strep/hcp/clinical-guidance/strep-throat.html), [профилактика повторных атак ревматической лихорадки](https://www.cdc.gov/group-a-strep/hcp/clinical-guidance/acute-rheumatic-fever.html), [инструкция к амоксициллину с клавуланатом](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52ab3500-d088-4693-acea-9b83c0843f66).
+- Слайды 55-60. [Таблица поколений и путей введения цефалоспоринов](https://www.msdmanuals.com/professional/multimedia/table/cephalosporins), [цефпиром](https://pubmed.ncbi.nlm.nih.gov/9211085/), [Сульперазон](https://labeling.pfizer.com/ShowLabeling.aspx?id=14626), [цефепим и нейротоксичность](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b9914e7e-13f6-42d4-9cbb-8c7ed1ce7a01), [карбапенемы](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/carbapenems) и [монобактамы](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/monobactams). На слайде 55 обозначение VI исправлено на IV. Названия цефепима, имипенема и меропенема приведены в стандартном написании.
+- Слайды 61-67. [Тетрациклины](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/tetracyclines), [макролиды](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/macrolides), [доксициклин](https://www.nhs.uk/medicines/doxycycline/), [руководство ACG по инфекции Helicobacter pylori](https://gi.org/wp-content/uploads/2025/01/ACG-Hpylori-Guidelines-Highlights-2024-FINAL.pdf.pdf), [CDC о лечении коклюша](https://www.cdc.gov/pertussis/hcp/clinical-care/index.html).
+- Слайды 68-73. [Аминогликозиды](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/aminoglycosides), [инструкция к амикацину](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=20fa61ef-11e2-4d01-82ea-b5412cefaead), [полимиксины](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/polypeptide-antibiotics-bacitracin-colistin-polymyxin-b) и [хлорамфеникол](https://www.msdmanuals.com/professional/infectious-diseases/bacteria-and-antibacterial-medications/chloramphenicol).
+- Слайды 74-97. [ВОЗ об устойчивости к противомикробным препаратам](https://www.who.int/en/news-room/fact-sheets/detail/antimicrobial-resistance/). Исторические иллюстрации и подписи рассматриваются как учебные примеры.

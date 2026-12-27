@@ -300,6 +300,14 @@ body {
 .study-blocks dl div:nth-child(odd) { background: var(--tint); }
 .study-blocks dt { font-weight: 660; overflow-wrap: anywhere; }
 .study-blocks dd { margin: 0; line-height: 1.5; }
+.study-slides { display: block; color: var(--accent); margin: 7px 0 0; font-size: .875rem; font-weight: 610; }
+.study-excerpt { margin-top: 12px; color: var(--ink); background: var(--surface); }
+.study-excerpt summary { font-size: .94rem; padding: 13px 15px; }
+.study-excerpt .study-blocks h2::before { content: none; }
+.study-excerpt .study-blocks { padding: 0 15px; }
+.study-excerpt .study-blocks > li { padding: 14px 0; }
+.study-excerpt .study-blocks h2 { font-size: 1rem; }
+.study-blocks > li { overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .study-blocks dl div { display: block; }
   .study-blocks dd { margin-top: 3px; }
